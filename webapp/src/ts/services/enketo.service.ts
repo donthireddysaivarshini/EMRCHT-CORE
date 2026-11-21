@@ -173,7 +173,9 @@ export class EnketoService {
   }
 
   private async getEnketoForm(xmlFormContext:XmlFormContext, userSettings) {
-    const instanceStr = this.enketoPrepopulationDataService.get(
+    // Satoru: a saved draft (FormDraftService) replaces the prepopulated
+    // instance, so every answer from before the interruption comes back.
+    const instanceStr = xmlFormContext.draftInstance ?? this.enketoPrepopulationDataService.get(
       userSettings,
       xmlFormContext.formConfig.model,
       xmlFormContext.instanceData
@@ -366,8 +368,17 @@ export class EnketoService {
       contactSummary: formContext.contactSummary,
       userContactSummary: formContext.userContactSummary,
       externalInstances: formContext.externalInstances,
+      draftInstance: formContext.draftInstance,
     };
     const form = await this.renderFromXmls(xmlFormContext, userSettings);
+    if (xmlFormContext.draftInstance) {
+      // restored answers count as unsaved edits: leaving asks for confirmation
+      form.editStatus = true;
+      const editedListener = formContext.editedListener;
+      if (editedListener) {
+        this.ngZone.run(() => editedListener());
+      }
+    }
     const formContainer = xmlFormContext.wrapper.find('.container').first();
     this.replaceMediaLoaders(formContainer, formConfig.doc);
     this.registerEnketoListeners(xmlFormContext.wrapper, form, formContext);
@@ -618,6 +629,7 @@ interface XmlFormContext {
   contactSummary?: ContactSummary;
   userContactSummary?: ContactSummary;
   externalInstances?: ExternalInstance[];
+  draftInstance?: string;
 }
 
 export interface EnketoFormContext {
@@ -631,6 +643,8 @@ export interface EnketoFormContext {
   readonly contactSummary?: ContactSummary;
   readonly userContactSummary?: ContactSummary;
   readonly externalInstances?: ExternalInstance[];
+  /** Satoru: model XML of a saved draft to restore instead of prepopulating. */
+  readonly draftInstance?: string;
 }
 
 export interface EnketoForm {
