@@ -188,7 +188,10 @@ export class ParticipantAccessService {
    * If exact matches are found, unlocks them specifically for the current authenticated user.
    * Returns only the matched participant documents.
    */
-  async searchExactParticipants(query: string, searchType: 'cr_no' | 'phone' | 'name'): Promise<any[]> {
+  async searchExactParticipants(
+    query: string,
+    searchType: 'cr_no' | 'phone' | 'name' | 'patient_unique_id',
+  ): Promise<any[]> {
     if (!query || typeof query !== 'string' || !query.trim()) {
       return [];
     }
@@ -232,6 +235,9 @@ export class ParticipantAccessService {
     let matched: any[] = [];
     if (searchType === 'cr_no') {
       matched = allParticipants.filter(doc => isExactCrMatch(doc.cr_no || doc.cr_number, trimmedQuery));
+    } else if (searchType === 'patient_unique_id') {
+      // NIMS Patient Unique ID, e.g. KAMHYDLAK1956 (same normalisation as CR numbers)
+      matched = allParticipants.filter(doc => isExactCrMatch(doc.patient_unique_id, trimmedQuery));
     } else if (searchType === 'phone') {
       const normQueryPhone = normalizeIndianPhoneNumber(trimmedQuery);
       if (normQueryPhone) {

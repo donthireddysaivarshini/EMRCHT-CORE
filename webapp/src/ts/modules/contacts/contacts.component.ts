@@ -128,7 +128,7 @@ export class ContactsComponent implements OnInit, OnDestroy {
   readonly buttonType = ButtonType;
 
   exactSearchQuery = '';
-  exactSearchType: 'cr_no' | 'phone' | 'name' = 'cr_no';
+  exactSearchType: 'cr_no' | 'phone' | 'name' | 'patient_unique_id' = 'cr_no';
   isExactSearchActive = false;
   exactSearching = false;
   exactSearchMessage = '';
@@ -577,6 +577,8 @@ export class ContactsComponent implements OnInit, OnDestroy {
         return 'Enter 10-digit Phone Number (e.g. 9866063125)';
       case 'name':
         return 'Enter exact Full Name (e.g. Ravi Kumar)';
+      case 'patient_unique_id':
+        return 'Enter exact Patient ID (e.g. KAMHYDLAK1956)';
       default:
         return 'Search Participant';
     }

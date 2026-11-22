@@ -53,6 +53,10 @@
             <input type="radio" name="exactSearchType" value="name" [(ngModel)]="exactSearchType">
             {{ 'Name' | translate }}
           </label>
+          <label>
+            <input type="radio" name="exactSearchType" value="patient_unique_id" [(ngModel)]="exactSearchType">
+            {{ 'Patient ID' | translate }}
+          </label>
         </div>
         <div *ngIf="exactSearchMessage" class="exact-search-status" [class.success]="exactSearchMatchesCount > 0" [class.empty]="exactSearchMatchesCount === 0">
           {{ exactSearchMessage }}
