@@ -35,6 +35,7 @@ import { ContactsService } from '@mm-services/contacts.service';
 import { PerformanceService } from '@mm-services/performance.service';
 import { UserContactSummaryService } from '@mm-services/user-contact-summary.service';
 import { CustomResourceService } from '@mm-services/custom-resource.service';
+import { FormDraftService } from '@mm-services/form-draft.service';
 import { Contact, Qualifier, Report } from '@medic/cht-datasource';
 import { DOC_TYPES } from '@medic/constants';
 
@@ -106,8 +107,16 @@ describe('Form service', () => {
   let performanceTracking;
   let userContactSummaryService;
   let customResourceService;
+  let formDraftService;
 
   beforeEach(() => {
+    formDraftService = {
+      load: sinon.stub().returns(undefined),
+      watch: sinon.stub(),
+      stop: sinon.stub(),
+      discard: sinon.stub(),
+      discardFor: sinon.stub(),
+    };
     dbGetAttachment = sinon.stub();
     getReport = sinon.stub();
     getContact = sinon.stub();
@@ -211,6 +220,7 @@ describe('Form service', () => {
         { provide: PerformanceService, useValue: performanceService },
         { provide: UserContactSummaryService, useValue: userContactSummaryService },
         { provide: CustomResourceService, useValue: customResourceService },
+        { provide: FormDraftService, useValue: formDraftService },
       ],
     });
 
@@ -335,6 +345,75 @@ describe('Form service', () => {
       expect(result).to.equal(form);
       expect(UserContact).to.have.been.calledOnceWithExactly();
       expect(enketoService.renderForm).to.have.been.calledOnceWithExactly(formContext, USER_SETTINGS);
+    });
+
+    describe('Satoru form drafts', () => {
+      it('starts drafting a report form when there is no saved draft', async () => {
+        UserContact.resolves({ contact_id: '123' });
+        xmlFormsService.canAccessForm.resolves(true);
+        const formContext = new WebappEnketoFormContext('#div', mockFormConfig('myform'));
+
+        await service.render(formContext);
+
+        expect(formDraftService.load).to.have.been.calledOnceWithExactly(formContext);
+        expect(formContext.draftInstance).to.equal(undefined);
+        expect(formDraftService.watch).to.have.been.calledOnce;
+        expect(formDraftService.watch.args[0][0]).to.equal(formContext);
+        expect(globalActions.setSnackbarContent.notCalled).to.be.true;
+      });
+
+      it('restores a saved draft and tells the user, with a Start over action', async () => {
+        UserContact.resolves({ contact_id: '123' });
+        xmlFormsService.canAccessForm.resolves(true);
+        formDraftService.load.returns({ xml: '<data><consent>yes</consent></data>', savedAt: Date.now() });
+        const formContext = new WebappEnketoFormContext('#div', mockFormConfig('myform'));
+
+        const result = await service.render(formContext);
+        await Promise.resolve();
+        await new Promise(resolve => setTimeout(resolve));
+
+        expect(result).to.equal(form);
+        expect(enketoService.renderForm).to.have.been.calledOnce;
+        expect(enketoService.renderForm.args[0][0].draftInstance).to.equal('<data><consent>yes</consent></data>');
+        expect(globalActions.setSnackbarContent.calledOnce).to.be.true;
+        const [message, action] = globalActions.setSnackbarContent.args[0];
+        expect(message).to.be.a('string');
+        expect(action.label).to.be.a('string');
+        expect(action.onClick).to.be.a('function');
+      });
+
+      it('opens the form fresh when the draft no longer fits it', async () => {
+        UserContact.resolves({ contact_id: '123' });
+        xmlFormsService.canAccessForm.resolves(true);
+        formDraftService.load.returns({ xml: '<old/>', savedAt: Date.now() });
+        enketoService.renderForm.onFirstCall().rejects(new Error('bad draft'));
+        enketoService.renderForm.onSecondCall().resolves(form);
+        const formContext = new WebappEnketoFormContext('#div', mockFormConfig('myform'));
+
+        const result = await service.render(formContext);
+
+        expect(result).to.equal(form);
+        expect(enketoService.renderForm).to.have.been.calledTwice;
+        expect(formDraftService.discardFor).to.have.been.calledOnceWithExactly(formContext);
+        expect(formContext.draftInstance).to.equal(undefined);
+      });
+
+      it('never drafts contact forms', async () => {
+        UserContact.resolves({ contact_id: '123' });
+        xmlFormsService.canAccessForm.resolves(true);
+        const formContext = new WebappEnketoFormContext('#div', mockFormConfig('person', { type: 'contact' }), {});
+
+        await service.render(formContext);
+
+        expect(formDraftService.load.notCalled).to.be.true;
+        expect(formDraftService.watch.notCalled).to.be.true;
+      });
+
+      it('unload discards the draft of that form', () => {
+        const enketoForm = { form: { some: 'form' } } as any;
+        service.unload(enketoForm);
+        expect(formDraftService.discard).to.have.been.calledOnceWithExactly(enketoForm.form);
+      });
     });
 
     it('passes xml instance data through to Enketo', async () => {
@@ -667,6 +746,17 @@ describe('Form service', () => {
       expect(dbBulkDocs).to.have.been.calledOnceWithExactly([actual]);
       expect(UserContact).to.have.been.calledOnceWithExactly();
       expect(setLastChangedDoc).to.have.been.calledOnceWithExactly(actual);
+      // Satoru: the submitted answers no longer need a draft
+      expect(formDraftService.discard).to.have.been.calledOnceWithExactly(form);
+    });
+
+    it('keeps the draft when saving fails', async () => {
+      dbBulkDocs.rejects(new Error('disk full'));
+      UserContact.resolves(USER_CONTACT);
+      enketoService.saveReport.resolves([{ _id: 'r', form: 'V', type: 'data_record', contact: { _id: '123' } }]);
+
+      await expect(service.save(reportEnketoForm(form), null)).to.be.rejectedWith('disk full');
+      expect(formDraftService.discard.notCalled).to.be.true;
     });
 
     it('creates training', async () => {

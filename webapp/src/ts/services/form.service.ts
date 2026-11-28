@@ -34,6 +34,7 @@ import { ContactsService } from '@mm-services/contacts.service';
 import { PerformanceService } from '@mm-services/performance.service';
 import { CustomResourceService } from '@mm-services/custom-resource.service';
 import { FormConfig } from '@mm-services/form/form-config';
+import { FormDraftService, FormDraft } from '@mm-services/form-draft.service';
 
 /**
  * Service for interacting with forms. This is the primary entry-point for CHT code to render forms and save the
@@ -70,6 +71,7 @@ export class FormService {
     private readonly performanceService: PerformanceService,
     private readonly userContactSummaryService: UserContactSummaryService,
     private readonly customResourceService: CustomResourceService,
+    private readonly formDraftService: FormDraftService,
   ) {
     this.inited = this.init();
     this.globalActions = new GlobalActions(store);
@@ -229,13 +231,68 @@ export class FormService {
           this.contactGeolocationService.injectEditContext(formHtml, contact);
         });
       }
-      return await this.enketoService.renderForm(formContext, userSettings);
+      return await this.renderWithDraft(formContext, userSettings);
     } catch (error) {
       if (error.translationKey) {
         throw error;
       }
       const errorMessage = `Failed during the form "${formConfig.doc.internalId}" rendering : `;
       throw new Error(errorMessage + error.message);
+    }
+  }
+
+  /**
+   * Satoru: render a report/task form, restoring a saved draft if there is
+   * one, and keep drafting it while it is filled in (FormDraftService).
+   */
+  private async renderWithDraft(formContext: WebappEnketoFormContext, userSettings) {
+    this.formDraftService.stop();
+    const draft = this.formDraftService.load(formContext);
+    let enketoForm: EnketoForm;
+    if (draft) {
+      formContext.draftInstance = draft.xml;
+      try {
+        enketoForm = await this.enketoService.renderForm(formContext, userSettings);
+      } catch (e) {
+        // the draft no longer fits the form: drop it and open the form fresh
+        console.warn('Could not restore form draft, opening the form without it', e);
+        this.formDraftService.discardFor(formContext);
+        formContext.draftInstance = undefined;
+        this.enketoService.unload(this.enketoService.getCurrentForm());
+        enketoForm = await this.enketoService.renderForm(formContext, userSettings);
+      }
+    } else {
+      enketoForm = await this.enketoService.renderForm(formContext, userSettings);
+    }
+    this.formDraftService.watch(formContext, enketoForm.form, $(formContext.selector));
+    if (formContext.draftInstance && draft) {
+      this.notifyDraftRestored(formContext, draft);
+    }
+    return enketoForm;
+  }
+
+  private async notifyDraftRestored(formContext: WebappEnketoFormContext, draft: FormDraft) {
+    const time = moment(draft.savedAt).format('LT');
+    const message = await this.translateWithFallback(
+      'satoru.draft.restored', { time }, `Your unsaved answers from ${time} were restored.`
+    );
+    const startOver = await this.translateWithFallback('satoru.draft.start_over', {}, 'Start over');
+    this.ngZone.run(() => this.globalActions.setSnackbarContent(message, {
+      label: startOver,
+      onClick: () => {
+        this.formDraftService.discard();
+        this.formDraftService.discardFor(formContext);
+        window.location.reload();
+      },
+    }));
+  }
+
+  private async translateWithFallback(key: string, params: Record<string, any>, fallback: string) {
+    try {
+      const text = await this.translateService.get(key, params);
+      return text && text !== key ? text : fallback;
+    } catch {
+      return fallback;
     }
   }
 
@@ -350,7 +407,10 @@ export class FormService {
   async save(enketoForm: EnketoForm, geoHandle, docId?) {
     return this.ngZone.runOutsideAngular(async () => {
       const docs = await this.completeReport(enketoForm, docId);
-      return this._save(docs, geoHandle);
+      const result = await this._save(docs, geoHandle);
+      // Satoru: the answers are safely saved now — the draft is no longer needed
+      this.formDraftService.discard(enketoForm.form);
+      return result;
     });
   }
 
@@ -507,6 +567,9 @@ export class FormService {
   }
 
   unload(form?: EnketoForm) {
+    // Satoru: leaving a form on purpose (CHT asks first if it has answers)
+    // discards its draft. A killed app never runs this, so the draft survives.
+    this.formDraftService.discard(form?.form);
     this.enketoService.unload(form?.form);
   }
 }
@@ -531,6 +594,7 @@ export class WebappEnketoFormContext implements EnketoFormContext {
   contactSummary?: ContactSummary;
   userContactSummary?: ContactSummary;
   externalInstances?: ExternalInstance[];
+  draftInstance?: string;
 
   editing?: boolean;
   userContact?: Nullable<Person.v1.Person>;

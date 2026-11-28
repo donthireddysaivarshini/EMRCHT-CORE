@@ -158,6 +158,42 @@ describe('Enketo service', () => {
       });
     });
 
+    it('Satoru: restores a saved draft instead of prepopulating, and marks the form edited', async () => {
+      enketoInit.returns([]);
+      EnketoPrepopulationData.returns('<xml>prepopulated</xml>');
+      const editedListener = sinon.stub();
+      const formContext = {
+        selector: $('<div></div>'),
+        formConfig: buildFormConfig({ html: $('<div>my form</div>'), model: VISIT_MODEL }),
+        draftInstance: '<data><consent>yes</consent></data>',
+        editedListener,
+      };
+
+      await service.renderForm(formContext, { language: 'en' });
+
+      expect(EnketoForm.args[0][1].instanceStr).to.equal('<data><consent>yes</consent></data>');
+      expect(EnketoPrepopulationData.callCount).to.equal(0);
+      expect(form.editStatus).to.equal(true);
+      expect(editedListener.calledOnce).to.be.true;
+    });
+
+    it('Satoru: without a draft, the form is prepopulated and not marked edited', async () => {
+      enketoInit.returns([]);
+      EnketoPrepopulationData.returns('<xml>prepopulated</xml>');
+      const editedListener = sinon.stub();
+      const formContext = {
+        selector: $('<div></div>'),
+        formConfig: buildFormConfig({ html: $('<div>my form</div>'), model: VISIT_MODEL }),
+        editedListener,
+      };
+
+      await service.renderForm(formContext, { language: 'en' });
+
+      expect(EnketoForm.args[0][1].instanceStr).to.equal('<xml>prepopulated</xml>');
+      expect(form.editStatus).to.equal(false);
+      expect(editedListener.notCalled).to.be.true;
+    });
+
     it('replaces img src with obj urls', async () => {
       dbGetAttachment.resolves('myobjblob');
       createObjectURL.returns('myobjurl');

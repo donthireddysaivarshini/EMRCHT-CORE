@@ -9,7 +9,8 @@ import { DbService } from '@mm-services/db.service';
  * Enter lists every Kamala, Kavya and Karthik. With
  * `settings.search_exact_match` turned on, a text search only returns a
  * person - or a report about them - when the search text is their complete
- * name, complete participant ID, or complete phone number. Case and repeated
+ * name, complete participant ID or NIMS Patient Unique ID, or complete
+ * phone number. Case and repeated
  * spaces are ignored.
  *
  * It narrows the doc ids the search library already found, before they are
@@ -18,7 +19,7 @@ import { DbService } from '@mm-services/db.service';
  * alone.
  */
 
-const TEXT_FIELDS = ['name', 'cr_no', 'patient_id', '_id'];
+const TEXT_FIELDS = ['name', 'cr_no', 'patient_id', 'patient_unique_id', '_id'];
 const PHONE_FIELDS = ['phone', 'alternate_phone'];
 // fewer digits than this is never treated as a phone number, so a short
 // participant ID like "79704" cannot accidentally match the end of a phone
@@ -79,7 +80,7 @@ export class ExactSearchService {
     return reports
       .filter((report) => {
         const fields = report.fields || {};
-        const reportValues = [fields.patient_name, fields.patient_id, report.patient_id];
+        const reportValues = [fields.patient_name, fields.patient_id, fields.patient_unique_id, report.patient_id];
         if (reportValues.some(value => value !== undefined && normalizeText(value) === query)) {
           return true;
         }

@@ -928,6 +928,23 @@ describe('ParticipantAccessService', () => {
         expect(results).to.have.lengthOf(2);
         expect(results.map(r => r._id)).to.deep.equal(['p1', 'p2']);
       });
+
+      it('finds and unlocks a participant by the whole NIMS Patient Unique ID only', async () => {
+        const p1 = {
+          _id: 'p-uid', name: 'Kamala Devi', contact_type: 'participant', patient_unique_id: 'KAMHYDLAK1956',
+          created_by_person_uuid: OTHER_USER_UUID, reported_date: EXPIRED,
+        };
+        const p2 = { _id: 'p-none', name: 'Sita', contact_type: 'participant', reported_date: EXPIRED };
+        dbQueryStub.resolves({ rows: [{ doc: p1 }, { doc: p2 }] });
+
+        expect(await service.searchExactParticipants('KAMHYD', 'patient_unique_id')).to.deep.equal([]);
+        expect((await service.checkAccess(p1)).allowed).to.be.false;
+
+        const results = await service.searchExactParticipants(' kamhydlak1956 ', 'patient_unique_id');
+        expect(results.map(r => r._id)).to.deep.equal(['p-uid']);
+        const access = await service.checkAccess(p1);
+        expect(access).to.deep.equal({ allowed: true, reason: 'exact_search_unlocked' });
+      });
     });
 
     describe('Authorization & Participant Access', () => {
