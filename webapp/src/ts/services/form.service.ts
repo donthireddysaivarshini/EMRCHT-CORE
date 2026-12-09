@@ -227,7 +227,7 @@ export class FormService {
       }
       if (formConfig.type === 'contact') {
         const contact = this.getContactFromInstanceData(instanceData);
-        return await this.enketoService.renderForm(formContext, userSettings, (formHtml) => {
+        return await this.renderWithDraft(formContext, userSettings, (formHtml) => {
           this.contactGeolocationService.injectEditContext(formHtml, contact);
         });
       }
@@ -245,24 +245,28 @@ export class FormService {
    * Satoru: render a report/task form, restoring a saved draft if there is
    * one, and keep drafting it while it is filled in (FormDraftService).
    */
-  private async renderWithDraft(formContext: WebappEnketoFormContext, userSettings) {
+  private async renderWithDraft(
+    formContext: WebappEnketoFormContext,
+    userSettings,
+    afterRender?: (formHtml: JQuery) => void,
+  ) {
     this.formDraftService.stop();
     const draft = this.formDraftService.load(formContext);
     let enketoForm: EnketoForm;
     if (draft) {
       formContext.draftInstance = draft.xml;
       try {
-        enketoForm = await this.enketoService.renderForm(formContext, userSettings);
+        enketoForm = await this.enketoService.renderForm(formContext, userSettings, afterRender);
       } catch (e) {
         // the draft no longer fits the form: drop it and open the form fresh
         console.warn('Could not restore form draft, opening the form without it', e);
         this.formDraftService.discardFor(formContext);
         formContext.draftInstance = undefined;
         this.enketoService.unload(this.enketoService.getCurrentForm());
-        enketoForm = await this.enketoService.renderForm(formContext, userSettings);
+        enketoForm = await this.enketoService.renderForm(formContext, userSettings, afterRender);
       }
     } else {
-      enketoForm = await this.enketoService.renderForm(formContext, userSettings);
+      enketoForm = await this.enketoService.renderForm(formContext, userSettings, afterRender);
     }
     this.formDraftService.watch(formContext, enketoForm.form, $(formContext.selector));
     if (formContext.draftInstance && draft) {
