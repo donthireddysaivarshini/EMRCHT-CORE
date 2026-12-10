@@ -57,6 +57,15 @@
             <input type="radio" name="exactSearchType" value="patient_unique_id" [(ngModel)]="exactSearchType">
             {{ 'Patient ID' | translate }}
           </label>
+          <button type="button" class="btn btn-link btn-xs" (click)="showExactFilters = !showExactFilters">
+            {{ showExactFilters ? 'Hide Filters' : 'More Filters' }}
+          </button>
+        </div>
+        <div *ngIf="showExactFilters" class="exact-search-filters" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+          <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterPlaceOfBirth" placeholder="Birth Place (contains)" (keyup.enter)="executeExactSearch()">
+          <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterMotherName" placeholder="Father/Mother Name" (keyup.enter)="executeExactSearch()">
+          <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterSurname" placeholder="Surname" (keyup.enter)="executeExactSearch()">
+          <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterSpouseName" placeholder="Spouse Name" (keyup.enter)="executeExactSearch()">
         </div>
         <div *ngIf="exactSearchMessage" class="exact-search-status" [class.success]="exactSearchMatchesCount > 0" [class.empty]="exactSearchMatchesCount === 0">
           {{ exactSearchMessage }}

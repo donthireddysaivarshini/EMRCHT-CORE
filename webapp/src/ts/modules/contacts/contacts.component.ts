@@ -129,6 +129,11 @@ export class ContactsComponent implements OnInit, OnDestroy {
 
   exactSearchQuery = '';
   exactSearchType: 'cr_no' | 'phone' | 'name' | 'patient_unique_id' = 'cr_no';
+  showExactFilters = false;
+  exactFilterPlaceOfBirth = '';
+  exactFilterMotherName = '';
+  exactFilterSurname = '';
+  exactFilterSpouseName = '';
   isExactSearchActive = false;
   exactSearching = false;
   exactSearchMessage = '';
@@ -595,7 +600,12 @@ export class ContactsComponent implements OnInit, OnDestroy {
     this.exactSearchMessage = '';
 
     try {
-      const matched = await this.participantAccessService.searchExactParticipants(query, this.exactSearchType);
+      const matched = await this.participantAccessService.searchExactParticipants(query, this.exactSearchType, {
+        place_of_birth: this.exactFilterPlaceOfBirth,
+        mother_name: this.exactFilterMotherName,
+        surname: this.exactFilterSurname,
+        spouse_name: this.exactFilterSpouseName,
+      });
       this.isExactSearchActive = true;
       this.exactSearchMatchesCount = matched.length;
 

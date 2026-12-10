@@ -191,6 +191,12 @@ export class ParticipantAccessService {
   async searchExactParticipants(
     query: string,
     searchType: 'cr_no' | 'phone' | 'name' | 'patient_unique_id',
+    filters?: {
+      place_of_birth?: string;
+      mother_name?: string;
+      surname?: string;
+      spouse_name?: string;
+    },
   ): Promise<any[]> {
     if (!query || typeof query !== 'string' || !query.trim()) {
       return [];
@@ -256,7 +262,19 @@ export class ParticipantAccessService {
       }
     }
 
-    // 4. Register matched participant UUID(s) as authorized for the current user
+    // 4. Apply optional secondary filters
+    if (filters && matched.length > 0) {
+      const contains = (val: any, q?: string) =>
+        !q?.trim() || String(val || '').toLowerCase().includes(q.trim().toLowerCase());
+      matched = matched.filter(doc =>
+        contains(doc.place_of_birth, filters.place_of_birth) &&
+        contains(doc.mother_name, filters.mother_name) &&
+        contains(doc.surname, filters.surname) &&
+        contains(doc.spouse_name, filters.spouse_name),
+      );
+    }
+
+    // 5. Register matched participant UUID(s) as authorized for the current user
     if (currentUserId && matched.length > 0) {
       for (const doc of matched) {
         if (doc._id) {
