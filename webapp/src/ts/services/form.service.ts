@@ -248,7 +248,7 @@ export class FormService {
   private async renderWithDraft(
     formContext: WebappEnketoFormContext,
     userSettings,
-    afterRender?: (formHtml: JQuery) => void,
+    afterRender?: (formHtml: HTMLElement) => void,
   ) {
     this.formDraftService.stop();
     const draft = this.formDraftService.load(formContext);
