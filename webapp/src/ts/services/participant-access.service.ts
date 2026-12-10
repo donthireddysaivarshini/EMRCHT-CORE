@@ -196,6 +196,9 @@ export class ParticipantAccessService {
       mother_name?: string;
       surname?: string;
       spouse_name?: string;
+      phone?: string;
+      cr_no?: string;
+      patient_unique_id?: string;
     },
   ): Promise<any[]> {
     if (!query || typeof query !== 'string' || !query.trim()) {
@@ -270,7 +273,11 @@ export class ParticipantAccessService {
         contains(doc.place_of_birth, filters.place_of_birth) &&
         contains(doc.mother_name, filters.mother_name) &&
         contains(doc.surname, filters.surname) &&
-        contains(doc.spouse_name, filters.spouse_name),
+        contains(doc.spouse_name, filters.spouse_name) &&
+        contains(doc.phone, filters.phone) &&
+        contains(doc.cr_no, filters.cr_no) &&
+        (contains(doc.patient_unique_id, filters.patient_unique_id) ||
+         contains(doc.patient_id, filters.patient_unique_id)),
       );
     }
 

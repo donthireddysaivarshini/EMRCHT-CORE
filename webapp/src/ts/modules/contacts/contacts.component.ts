@@ -134,6 +134,9 @@ export class ContactsComponent implements OnInit, OnDestroy {
   exactFilterMotherName = '';
   exactFilterSurname = '';
   exactFilterSpouseName = '';
+  exactFilterPhone = '';
+  exactFilterCrNo = '';
+  exactFilterPatientUniqueId = '';
   isExactSearchActive = false;
   exactSearching = false;
   exactSearchMessage = '';
@@ -605,6 +608,9 @@ export class ContactsComponent implements OnInit, OnDestroy {
         mother_name: this.exactFilterMotherName,
         surname: this.exactFilterSurname,
         spouse_name: this.exactFilterSpouseName,
+        phone: this.exactFilterPhone,
+        cr_no: this.exactFilterCrNo,
+        patient_unique_id: this.exactFilterPatientUniqueId,
       });
       this.isExactSearchActive = true;
       this.exactSearchMatchesCount = matched.length;
@@ -632,6 +638,13 @@ export class ContactsComponent implements OnInit, OnDestroy {
   clearExactSearch(): void {
     this.isExactSearchActive = false;
     this.exactSearchQuery = '';
+    this.exactFilterPlaceOfBirth = '';
+    this.exactFilterMotherName = '';
+    this.exactFilterSurname = '';
+    this.exactFilterSpouseName = '';
+    this.exactFilterPhone = '';
+    this.exactFilterCrNo = '';
+    this.exactFilterPatientUniqueId = '';
     this.exactSearchMessage = '';
     this.exactSearchMatchesCount = 0;
     this.search();

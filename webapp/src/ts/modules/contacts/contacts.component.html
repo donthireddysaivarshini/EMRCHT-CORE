@@ -66,6 +66,9 @@
           <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterMotherName" placeholder="Father/Mother Name" (keyup.enter)="executeExactSearch()">
           <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterSurname" placeholder="Surname" (keyup.enter)="executeExactSearch()">
           <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterSpouseName" placeholder="Spouse Name" (keyup.enter)="executeExactSearch()">
+          <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterPhone" placeholder="Phone Number" (keyup.enter)="executeExactSearch()">
+          <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterCrNo" placeholder="CR Number" (keyup.enter)="executeExactSearch()">
+          <input class="form-control input-sm" type="text" [(ngModel)]="exactFilterPatientUniqueId" placeholder="Medic ID / Patient ID" (keyup.enter)="executeExactSearch()">
         </div>
         <div *ngIf="exactSearchMessage" class="exact-search-status" [class.success]="exactSearchMatchesCount > 0" [class.empty]="exactSearchMatchesCount === 0">
           {{ exactSearchMessage }}
